@@ -23,6 +23,7 @@ pub mod record_reader;
 #[cfg(feature = "telemetry")]
 pub mod telemetry;
 pub mod util;
+pub mod xdbc;
 
 /// A helper to build the result for GetInfo.
 pub struct InfoBuilder {
@@ -423,6 +424,19 @@ mod info_tests {
             rows(Some(HashSet::from([InfoCode::VendorSubstrait]))),
             vec![(ADBC_INFO_VENDOR_SUBSTRAIT, 1, "false".into())]
         );
+    }
+
+    #[test]
+    fn syntax_info_builder_key() {
+        let mut builder = InfoBuilder::new();
+        builder.add_bool(crate::xdbc::SqlInfoSyntax::DdlCatalog.into(), true);
+        let batch = builder.build().next().unwrap().unwrap();
+        let names = batch
+            .column(0)
+            .as_any()
+            .downcast_ref::<arrow_array::UInt32Array>()
+            .unwrap();
+        assert_eq!(names.value(0), 500);
     }
 
     #[test]
